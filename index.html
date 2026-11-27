@@ -44,9 +44,9 @@ button.bp{background:var(--mut);margin:3px 3px 0 0}
 <body>
 <div class="w" id="app"></div>
 <script>
-var KEY="giro-pallavolo-v2",T=[],S=null,H=[],V="setup",E=null;
-function load(){try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);T=o.T||[];S=o.S;H=o.H||[]}}catch(e){}V=S?"match":"setup"}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({T:T,S:S,H:H}))}catch(e){}}
+var KEY="giro-pallavolo-v2",LV={db:"",code:""},SP=null,SD=null,SERR=false,HI=[],HX=null,T=[],S=null,H=[],V="setup",E=null;
+function load(){try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);T=o.T||[];S=o.S;H=o.H||[];HI=o.HI||[];LV=o.LV||LV}}catch(e){}V=S?"match":"setup"}
+function save(){try{if(S&&S.over)archive()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify({T:T,S:S,H:H,HI:HI,LV:LV}))}catch(e){}try{liveSoon()}catch(e){}}
 function esc(s){return String(s).replace(/[&<>]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;"}[c]})}
 function names(t){return t.split("\n").map(function(x){return x.trim()}).filter(Boolean)}
 function go(v){V=v;render()}
@@ -70,11 +70,11 @@ function start(){
   var a=getTeam(document.getElementById("s0").value),b=getTeam(document.getElementById("s1").value),f=+document.getElementById("fs").value;
   var n=Math.min(6,Math.max(a.players.length,1)),m=Math.min(6,Math.max(b.players.length,1));
   var f0=a.players.slice(0,n),f1=b.players.slice(0,m);
-  S={n:[a.name,b.name],start:[f0,f1],lu:[f0.slice(),f1.slice()],bn:[a.players.slice(n),b.players.slice(m)],bn0:[a.players.slice(n),b.players.slice(m)],roster:[a.players.slice(),b.players.slice()],lineup:true,sc:[0,0],setNo:0,first:f,srv:f,run:0,att:1,won:[0,0],res:[],ended:false,over:false};
+  S={n:[a.name,b.name],start:[f0,f1],lu:[f0.slice(),f1.slice()],bn:[a.players.slice(n),b.players.slice(m)],bn0:[a.players.slice(n),b.players.slice(m)],roster:[a.players.slice(),b.players.slice()],lineup:true,id:Date.now(),sc:[0,0],setNo:0,first:f,srv:f,run:0,att:1,won:[0,0],res:[],ended:false,over:false};
   H=[];save();go("match");
 }
 function snap(){H.push(JSON.stringify(S));if(H.length>200)H.shift()}
-function undo(){if(H.length){S=JSON.parse(H.pop());SEL=null;WARN=null;PICK=null;save();render()}}
+function undo(){if(H.length){S=JSON.parse(H.pop());if(!S.over)HI=HI.filter(function(x){return x.id!==S.id});SEL=null;WARN=null;PICK=null;save();render()}}
 function rot(t){S.lu[t].push(S.lu[t].shift())}
 function side(){S.srv=1-S.srv;rot(S.srv);S.run=0;S.att=1}
 function point(t,np){
@@ -125,6 +125,73 @@ function stat(name,k){if(!S.st)S.st={};if(!S.st[name])S.st[name]={pt:0,bat:0,rec
 function pickList(){return S.lu[0].slice()}
 function pickDo(i){var n=pickList()[i];if(n!==undefined)stat(n,PICK.kind);PICK=null;save();render()}
 function pickSkip(){PICK=null;render()}
+var LT=null,DBRE=/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/;
+function liveSoon(){if(SP||!LV.db||!LV.code)return;clearTimeout(LT);LT=setTimeout(function(){livePush().catch(function(){})},400)}
+function liveObj(){
+  if(!S)return{idle:true,ts:Date.now()};
+  return{n:S.n,sc:S.sc,won:S.won,set:S.setNo+1,res:S.res,srv:S.ended?-1:S.srv,to:S.to||[0,0],over:!!S.over,ts:Date.now()};
+}
+function livePush(){return fetch(LV.db+"/live/"+LV.code+".json",{method:"PUT",body:JSON.stringify(liveObj())})}
+function liveLink(){return location.href.split("#")[0].split("?")[0]+"?live="+LV.code+"&db="+encodeURIComponent(LV.db)}
+function liveSave(){
+  var v=document.getElementById("ldb").value.trim().replace(/\/+$/,"");
+  if(!DBRE.test(v)){note("Incolla l’indirizzo del database Firebase, che inizia con https:// e finisce con firebasedatabase.app o firebaseio.com");return}
+  LV.db=v;if(!LV.code)LV.code=Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);
+  save();render();
+}
+function liveReset(){LV.db="";save();render()}
+function liveTest(){
+  livePush().then(function(r){note(r.ok?"Connessione riuscita: il live funziona.":"Il database ha risposto con errore "+r.status+". Controlla le regole.")}).catch(function(){note("Connessione non riuscita. Il live funziona solo dalla versione su GitHub, non dal link di Claude.")});
+}
+function liveHtml(){
+  var h='<h1>Live per i genitori</h1>';
+  if(!LV.db){
+    h+='<div class="card"><div class="st" style="text-align:left">Incolla qui l’indirizzo del tuo database Firebase (lo trovi nella pagina Realtime Database, in alto).</div><input id="ldb" placeholder="https://nome-default-rtdb.europe-west1.firebasedatabase.app"><div style="margin-top:10px"><button class="ok" onclick="liveSave()">Salva</button></div></div>';
+  }else{
+    var l=liveLink();
+    h+='<div class="card"><b>Link per seguire la partita</b><div class="st" style="text-align:left">Resta sempre lo stesso: mandalo una volta ai genitori e si aggiorna da solo a ogni partita. Chi lo apre può solo guardare.</div><a href="https://wa.me/?text='+encodeURIComponent("Segui la partita in diretta: "+l)+'" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;color:#fff;background:var(--ok);border-radius:12px;padding:14px;font-weight:600">Invia su WhatsApp</a><textarea readonly style="min-height:90px;margin-top:8px">'+esc(l)+'</textarea></div>';
+    h+='<div class="row"><button class="g" onclick="liveTest()">Prova connessione</button><button class="g" onclick="liveReset()">Cambia database</button></div>';
+  }
+  return h+'<button class="g" onclick="go(S?\'match\':\'setup\')">Indietro</button>';
+}
+function spectInit(){
+  var q=new URLSearchParams(location.search),c=q.get("live"),d=q.get("db");
+  if(c&&d&&DBRE.test(d)){SP={code:c.replace(/[^a-z0-9]/gi,""),db:d};spectPoll();setInterval(spectPoll,3000)}
+}
+function spectPoll(){
+  fetch(SP.db+"/live/"+SP.code+".json").then(function(r){return r.json()}).then(function(j){SD=j;SERR=false;render()}).catch(function(){SERR=true;render()});
+}
+function spectHtml(){
+  var h='<h1>Partita in diretta</h1>';
+  if(!SD)return h+'<div class="card st">'+(SERR?"Connessione assente, riprovo…":"Caricamento…")+'</div>';
+  if(SD.idle||!SD.n)return h+'<div class="card st">Nessuna partita in corso.</div>';
+  h+='<div class="st">Set '+esc(SD.set)+' di 3 · set vinti '+esc(SD.won[0])+'–'+esc(SD.won[1])+(SD.over?' · partita finita':'')+'</div><div class="row">';
+  for(var t=0;t<2;t++)h+='<div class="card" style="margin:0;border-color:'+(SD.srv===t?'var(--ok)':'var(--bd)')+'"><div class="nm">'+esc(SD.n[t])+'</div><div class="sc">'+esc(SD.sc[t])+'</div><div class="srv">'+(SD.srv===t?"● BATTE":"")+'</div><div class="st" style="margin:0">Time-out: '+esc((SD.to||[0,0])[t])+'/2</div></div>';
+  h+='</div>';
+  if(SD.res&&SD.res.length)h+='<div style="text-align:center;margin-top:10px">'+SD.res.map(function(x,i){return '<span class="pill">Set '+(i+1)+': '+esc(x[0])+'–'+esc(x[1])+'</span>'}).join("")+'</div>';
+  return h+'<div class="st" style="margin-top:10px">'+(SERR?"Connessione assente, riprovo…":"Aggiornato alle "+esc(new Date(SD.ts).toLocaleTimeString("it-IT")))+'</div>';
+}
+function tmo(t){if(!S.to)S.to=[0,0];if(S.to[t]>=2)return;snap();S.to[t]++;save();render()}
+var WL=null;
+function wake(){try{if(navigator.wakeLock&&!WL){navigator.wakeLock.request("screen").then(function(l){WL=l;l.addEventListener("release",function(){WL=null})}).catch(function(){})}}catch(e){}}
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&S)wake()});
+function recOf(){
+  var st=JSON.parse(JSON.stringify(S.st||{})),nm=rosterOf(0).slice();
+  Object.keys(st).forEach(function(n){if(nm.indexOf(n)<0)nm.push(n)});
+  return{id:S.id||(S.id=Date.now()),d:new Date().toLocaleDateString("it-IT"),n:S.n.slice(),won:S.won.slice(),res:S.res.slice(),st:st,nm:nm};
+}
+function archive(){var r=recOf();HI=HI.filter(function(x){return x.id!==r.id});HI.unshift(r);if(HI.length>100)HI.pop()}
+function hx(id){HX=(HX===id?null:id);render()}
+function delR(id){ask("Eliminare questa partita dallo storico?",function(){HI=HI.filter(function(x){return x.id!==id});save();render()})}
+function statsText(R){
+  var L=[R.d+" · "+R.n[0]+" "+R.won[0]+"-"+R.won[1]+" "+R.n[1],"Set: "+R.res.map(function(x){return x[0]+"-"+x[1]}).join(", "),"","Statistiche "+R.n[0]+":"];
+  R.nm.forEach(function(n){var s=R.st[n];if(s&&(s.pt||s.bat||s.rec||s.err))L.push(n+": "+s.pt+" punti, "+s.bat+" err. battuta, "+s.rec+" err. ricezione, "+s.err+" altri err.")});
+  return L.join("\n");
+}
+function waHtml(R){
+  var t=statsText(R);
+  return '<div class="card"><a href="https://wa.me/?text='+encodeURIComponent(t)+'" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;color:#fff;background:var(--ok);border-radius:12px;padding:14px;font-weight:600">Invia su WhatsApp</a><textarea readonly style="min-height:90px;margin-top:8px">'+esc(t)+'</textarea></div>';
+}
 function rosterOf(t){return S.roster?S.roster[t]:S.start[t].concat(S.bn0?S.bn0[t]:[])}
 function lineupHtml(){
   var h='<h1>Formazione titolare · Set '+(S.setNo+1)+'</h1><div class="st">Scegli chi parte in ogni posizione (la 1 è chi batte). Batte per prima: <b>'+esc(S.n[S.first])+'</b></div>';
@@ -154,7 +221,7 @@ function lineupOk(){
     var bn=rosterOf(t).filter(function(p){return S.start[t].indexOf(p)<0});
     S.lu[t]=S.start[t].slice();S.bn[t]=bn.slice();S.bn0[t]=bn.slice();
   }
-  S.pr=[{},{}];S.cm=[0,0];S.lineup=false;save();render();
+  S.pr=[{},{}];S.cm=[0,0];S.to=[0,0];S.lineup=false;save();render();
 }
 function pickHtml(){
   if(!PICK||!S)return "";
@@ -163,8 +230,8 @@ function pickHtml(){
   pickList().forEach(function(p,i){h+='<button class="s" style="margin:3px" onclick="pickDo('+i+')">'+esc(p)+'</button>'});
   return h+'<button class="s g" style="margin:3px" onclick="pickSkip()">'+(PICK.kind==="pt"?"Errore avversari (salta)":"Salta")+'</button></div></div>';
 }
-function statsHtml(){
-  var st=S.st||{},nm=S.start[0].concat(S.bn0?S.bn0[0]:[]);
+function statsHtml(R){
+  var st=R?R.st:(S.st||{}),nm=R?R.nm.slice():S.start[0].concat(S.bn0?S.bn0[0]:[]);
   Object.keys(st).forEach(function(n){if(nm.indexOf(n)<0)nm.push(n)});
   var tot={pt:0,bat:0,rec:0,err:0},h='<div style="overflow-x:auto"><table class="tb"><tr><th>Giocatrice</th><th>Punti</th><th>Err. battuta</th><th>Err. ricez.</th><th>Altri err.</th></tr>';
   nm.forEach(function(n){var s=st[n]||{pt:0,bat:0,rec:0,err:0};tot.pt+=s.pt;tot.bat+=s.bat;tot.rec+=s.rec;tot.err+=s.err;h+='<tr><td>'+esc(n)+'</td><td>'+s.pt+'</td><td>'+s.bat+'</td><td>'+s.rec+'</td><td>'+s.err+'</td></tr>'});
@@ -202,7 +269,15 @@ function court(t){
 function cell(p,i,t){return '<div class="ce'+(i===0?' sv':'')+(SEL&&SEL[0]===t&&SEL[1]===i?' sel':'')+'" onclick="pick('+t+','+i+')"><i>'+(i===0?'Pos. 1 · batte':'Pos. '+(i+1))+'</i>'+esc(p)+(S.pr&&S.pr[t]&&S.pr[t][p]!==undefined?'<i>al posto di '+esc(S.pr[t][p])+'</i>':'')+'</div>'}
 function render(){
   var el=document.getElementById("app"),h="";
-  if(V==="teams"){
+  if(SP){el.innerHTML=spectHtml();return}
+  if(V==="live"){
+    h=liveHtml();
+  }else if(V==="hist"){
+    h='<h1>Storico partite</h1>';
+    if(!HI.length)h+='<div class="card st">Nessuna partita salvata. Le partite finite compaiono qui.</div>';
+    HI.forEach(function(r){h+='<div class="card"><b>'+esc(r.d)+' · '+esc(r.n[0])+' '+r.won[0]+'–'+r.won[1]+' '+esc(r.n[1])+'</b><div style="margin:4px 0">'+r.res.map(function(x,i){return '<span class="pill">Set '+(i+1)+': '+x[0]+'–'+x[1]+'</span>'}).join("")+'</div><button class="s g" onclick="hx('+r.id+')">Statistiche</button> <button class="s b" onclick="delR('+r.id+')">Elimina</button>'+(HX===r.id?statsHtml(r)+waHtml(r):'')+'</div>'});
+    h+='<button class="g" onclick="go(\'setup\')">Indietro</button>';
+  }else if(V==="teams"){
     h='<h1>Le mie squadre</h1><div class="card">';
     if(!T.length)h+='<div class="st">Nessuna squadra salvata.</div>';
     T.forEach(function(t){h+='<div class="li"><div><b>'+esc(t.name)+'</b><br><span style="font-size:13px;color:var(--mut)">'+t.players.map(esc).join(", ")+'</span></div><div style="display:flex;gap:6px"><button class="s g" onclick="editTeam(\''+t.id+'\')">Modifica</button><button class="s b" onclick="delTeam(\''+t.id+'\')">✕</button></div></div>'});
@@ -214,10 +289,10 @@ function render(){
   }else if(S&&S.lineup&&V!=="setup"){
     h=lineupHtml();
   }else if(V==="stats"&&S){
-    h='<h1>Statistiche '+esc(S.n[0])+'</h1><div class="card">'+statsHtml()+'</div><button class="g" onclick="go(\'match\')">Indietro</button>';
+    h='<h1>Statistiche '+esc(S.n[0])+'</h1><div class="card">'+statsHtml()+'</div>'+waHtml(recOf())+'<button class="g" onclick="go(\'match\')">Indietro</button>';
   }else if(V==="setup"||!S){
     var opt=T.map(function(t){return '<option value="'+t.id+'">'+esc(t.name)+'</option>'}).join("");
-    h='<h1>Giro Pallavolo CSI</h1>';
+    h='<h1>Giro Pallavolo CSI</h1><button class="g" style="margin-bottom:10px" onclick="go(\'hist\')">Storico partite ('+HI.length+')</button><button class="g" style="margin-bottom:10px" onclick="go(\'live\')">Live: link per seguire la partita</button>';
     if(!T.length)h+='<div class="card">Per iniziare salva almeno una squadra con i suoi giocatori nell’ordine di campo.</div><button onclick="newTeam()">+ Nuova squadra</button>';
     else{
       h+='<div class="card"><label>Squadra 1</label><select id="s0">'+opt+'</select><label>Squadra 2</label><select id="s1">'+opt+'<option value="gen">Avversari (senza nomi)</option></select>'
@@ -228,7 +303,7 @@ function render(){
     h=warnHtml()+pickHtml()+'<div class="st">Set '+(S.setNo+1)+' di 3 · Set vinti '+S.won[0]+'–'+S.won[1]+' · si gioca a 25 secco</div><div class="row">';
     for(var t=0;t<2;t++){
       var on=(t===S.srv&&!S.ended);
-      h+='<div class="card" style="margin:0;border-color:'+(on?'var(--ok)':'var(--bd)')+'"><div class="nm">'+esc(S.n[t])+'</div><div class="sc">'+S.sc[t]+'</div><div class="srv">'+(on?"● BATTE":"")+'</div><div class="st" style="margin:0"><b>Set vinti: '+S.won[t]+'</b> · Cambi: '+((S.cm||[0,0])[t])+'</div></div>';
+      h+='<div class="card" style="margin:0;border-color:'+(on?'var(--ok)':'var(--bd)')+'"><div class="nm">'+esc(S.n[t])+'</div><div class="sc">'+S.sc[t]+'</div><div class="srv">'+(on?"● BATTE":"")+'</div><div class="st" style="margin:0"><b>Set vinti: '+S.won[t]+'</b> · Cambi: '+((S.cm||[0,0])[t])+'</div><div class="st" style="margin:4px 0 0">Time-out: '+((S.to||[0,0])[t])+'/2 <button class="s g" onclick="tmo('+t+')"'+(((S.to||[0,0])[t])>=2?' disabled':'')+'>+</button></div></div>';
     }
     h+='</div>';
     if(S.ended){
@@ -236,7 +311,7 @@ function render(){
       if(S.over){
         var w=S.won[0]>S.won[1]?0:1;
         h+='<div class="card ban">Partita finita: vince '+esc(S.n[w])+' '+S.won[w]+'–'+S.won[1-w]+'<div style="margin-top:8px">'+S.res.map(function(r,i){return '<span class="pill">Set '+(i+1)+': '+r[0]+'–'+r[1]+'</span>'}).join("")+'</div></div>';
-      h+='<div class="card"><b>Statistiche '+esc(S.n[0])+'</b>'+statsHtml()+'</div>';}else h+='<button class="ok" style="margin-bottom:10px" onclick="nextSet()">Inizia set '+(S.setNo+2)+'</button>';
+      h+='<div class="card"><b>Statistiche '+esc(S.n[0])+'</b>'+statsHtml()+'</div>'+waHtml(recOf());}else h+='<button class="ok" style="margin-bottom:10px" onclick="nextSet()">Inizia set '+(S.setNo+2)+'</button>';
     }else{
       var left=3-S.run;
       h+='<div class="st">Batte <b>'+esc(S.lu[S.srv][0])+'</b> · '+(S.run>0?"battuta senza ripetizione":(S.att===1?"1ª battuta (si può ripetere)":"2ª battuta (ultima)"))+' · cambio dopo '+left+' punt'+(left===1?"o":"i")+' di fila</div>';
@@ -244,12 +319,12 @@ function render(){
       h+='<button class="g" style="margin-bottom:10px" onclick="fault()">Battuta sbagliata ('+(S.run===0&&S.att===1?"si ripete":"punto agli avversari")+')</button>';
     }
     for(var k=0;k<2;k++)h+='<div class="card"><div class="nm">'+esc(S.n[k])+'</div>'+court(k)+'</div>';
-    h+='<button class="g" style="margin-bottom:10px" onclick="go(\'stats\')">Statistiche giocatrici</button>';h+='<div class="row"><button class="g" onclick="undo()" '+(H.length?"":"disabled")+'>↶ Annulla</button><button class="g" onclick="reset()">Fine partita</button></div>';
+    h+='<button class="g" style="margin-bottom:10px" onclick="go(\'stats\')">Statistiche giocatrici</button><button class="g" style="margin-bottom:10px" onclick="go(\'live\')">Live: link per i genitori</button>';h+='<div class="row"><button class="g" onclick="undo()" '+(H.length?"":"disabled")+'>↶ Annulla</button><button class="g" onclick="reset()">Fine partita</button></div>';
     if(S.res.length&&!S.over)h+='<div style="text-align:center">'+S.res.map(function(r,i){return '<span class="pill">Set '+(i+1)+': '+r[0]+'–'+r[1]+'</span>'}).join("")+'</div>';
   }
-  el.innerHTML=topHtml()+h;
+  el.innerHTML=topHtml()+h;if(S)wake();
 }
-load();render();
+load();spectInit();render();
 </script>
 </body>
 </html>
