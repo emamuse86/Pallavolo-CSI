@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Giro Pallavolo CSI</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#14181f;--mut:#6a7280;--a:#1f6feb;--b:#e5484d;--ok:#12a150;--bd:#dde1e7;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1218;--card:#1a1f29;--tx:#eef1f6;--mut:#98a1b0;--bd:#2c3340;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1218;--card:#1a1f29;--tx:#eef1f6;--mut:#98a1b0;--bd:#2c3340;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif}
+.w{max-width:560px;margin:0 auto;padding:12px}
+h1{font-size:20px;margin:6px 0 12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
+.row{display:flex;gap:10px;margin-bottom:10px}.row>*{flex:1}
+label{font-size:13px;color:var(--mut);display:block;margin:8px 0 4px}
+input,textarea,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:150px}
+button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:14px 10px;color:#fff;background:var(--a);width:100%}
+button.b{background:var(--b)}button.g{background:var(--mut)}button.ok{background:var(--ok)}button.s{padding:8px 10px;font-size:14px;width:auto}
+button:disabled{opacity:.4}
+.sc{font-size:56px;font-weight:800;text-align:center;line-height:1}
+.nm{text-align:center;font-weight:700;margin-bottom:4px}
+.srv{text-align:center;font-size:13px;color:var(--ok);font-weight:700;min-height:18px}
+.st{text-align:center;color:var(--mut);font-size:14px;margin-bottom:8px}
+.pill{display:inline-block;padding:3px 10px;border-radius:20px;background:var(--bg);border:1px solid var(--bd);margin:2px;font-size:13px}
+.ban{text-align:center;font-weight:700;padding:12px}
+.ct{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.ce{border:1px solid var(--bd);border-radius:10px;padding:8px 4px;text-align:center;font-size:14px;font-weight:600;background:var(--bg);overflow-wrap:anywhere}
+.ce i{display:block;font-style:normal;font-size:11px;color:var(--mut);font-weight:400}
+.ce.sv{border:2px solid var(--ok);background:var(--card)}
+.ce.sv i{color:var(--ok);font-weight:700}
+.ce.sel{outline:3px solid var(--a)}
+table.tb{width:100%;border-collapse:collapse;font-size:14px}
+.tb th,.tb td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--bd)}
+.tb td:first-child,.tb th:first-child{text-align:left}
+button.bp{background:var(--mut);margin:3px 3px 0 0}
+.net{text-align:center;font-size:11px;color:var(--mut);margin-top:6px}
+.li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.li:last-child{border:0}
+</style>
+</head>
+<body>
+<div class="w" id="app"></div>
+<script>
+var KEY="giro-pallavolo-v2",T=[],S=null,H=[],V="setup",E=null;
+function load(){try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);T=o.T||[];S=o.S;H=o.H||[]}}catch(e){}V=S?"match":"setup"}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({T:T,S:S,H:H}))}catch(e){}}
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;"}[c]})}
+function names(t){return t.split("\n").map(function(x){return x.trim()}).filter(Boolean)}
+function go(v){V=v;render()}
+/* squadre */
+function newTeam(){E={id:null,name:"",players:[]};go("edit")}
+function editTeam(id){var t=T.filter(function(x){return x.id===id})[0];E={id:id,name:t.name,players:t.players.slice()};go("edit")}
+function delTeam(id){ask("Eliminare questa squadra?",function(){T=T.filter(function(x){return x.id!==id});save();render()})}
+function saveTeam(){
+  var n=document.getElementById("tn").value.trim(),p=names(document.getElementById("tp").value);
+  if(!n||!p.length){E.name=n;E.players=p;note("Inserisci il nome e almeno un giocatore.");return}
+  if(E.id){T.forEach(function(x){if(x.id===E.id){x.name=n;x.players=p}})}
+  else T.push({id:"t"+Date.now(),name:n,players:p});
+  save();go("teams");
+}
+/* partita */
+function getTeam(id){
+  if(id==="gen")return{name:"Avversari",players:[1,2,3,4,5,6].map(function(i){return "Avv. "+i})};
+  return T.filter(function(x){return x.id===id})[0];
+}
+function start(){
+  var a=getTeam(document.getElementById("s0").value),b=getTeam(document.getElementById("s1").value),f=+document.getElementById("fs").value;
+  var n=Math.min(6,Math.max(a.players.length,1)),m=Math.min(6,Math.max(b.players.length,1));
+  var f0=a.players.slice(0,n),f1=b.players.slice(0,m);
+  S={n:[a.name,b.name],start:[f0,f1],lu:[f0.slice(),f1.slice()],bn:[a.players.slice(n),b.players.slice(m)],bn0:[a.players.slice(n),b.players.slice(m)],roster:[a.players.slice(),b.players.slice()],lineup:true,sc:[0,0],setNo:0,first:f,srv:f,run:0,att:1,won:[0,0],res:[],ended:false,over:false};
+  H=[];save();go("match");
+}
+function snap(){H.push(JSON.stringify(S));if(H.length>200)H.shift()}
+function undo(){if(H.length){S=JSON.parse(H.pop());SEL=null;WARN=null;PICK=null;save();render()}}
+function rot(t){S.lu[t].push(S.lu[t].shift())}
+function side(){S.srv=1-S.srv;rot(S.srv);S.run=0;S.att=1}
+function point(t,np){
+  var was=S.srv;snap();S.sc[t]++;
+  if(S.sc[t]>=25){S.res.push([S.sc[0],S.sc[1]]);S.won[t]++;S.ended=true;S.over=(S.setNo===2)}
+  else if(t===S.srv){S.run++;S.att=1;if(S.run>=3)side()}
+  else side();
+  if(!np)PICK={kind:t===0?"pt":(was===1?"rec":"err")};else PICK=null;
+  save();render();
+}
+function fault(){var sv=S.srv,nm=S.lu[sv][0];if(S.run===0&&S.att===1){snap();if(sv===0)stat(nm,"bat");S.att=2;save();render()}else{point(1-sv,true);if(sv===0){stat(nm,"bat");save();render()}}}
+function nextSet(){
+  snap();S.setNo++;S.sc=[0,0];S.first=1-S.first;S.srv=S.first;S.run=0;S.att=1;S.ended=false;
+  S.lu=[S.start[0].slice(),S.start[1].slice()];PICK=null;S.cm=[0,0];S.pr=[{},{}];var b0=S.bn0||S.bn;S.bn=[b0[0].slice(),b0[1].slice()];S.lineup=true;SEL=null;save();render();window.scrollTo(0,0);
+}
+function reset(){ask("Terminare la partita? Le squadre salvate restano.",function(){PICK=null;S=null;H=[];save();go("setup")})}
+var SEL=null;
+function pick(t,i){SEL=(SEL&&SEL[0]===t&&SEL[1]===i)?null:[t,i];render()}
+function sub(t,j){
+  if(!SEL||SEL[0]!==t){note("Tocca prima il giocatore in campo da sostituire.");return}
+  trySub(t,j);
+}
+function subNew(t){
+  if(!SEL||SEL[0]!==t){note("Tocca prima il giocatore in campo da sostituire.");return}
+  var n=document.getElementById("nw"+t).value.trim();
+  if(!n){note("Scrivi il nome di chi entra.");return}
+  trySub(t,-1,n);
+}
+var WARN=null;
+function trySub(t,j,newName){
+  var i=SEL[1],out=S.lu[t][i],name=(j>=0?S.bn[t][j]:newName);
+  var exp=(S.pr&&S.pr[t])?S.pr[t][out]:undefined;
+  if(exp!==undefined&&exp!==name){WARN={t:t,i:i,j:j,name:name,exp:exp,out:out};render();window.scrollTo(0,0);return}
+  applySub(t,i,name,j);
+}
+function applySub(t,i,name,j){
+  snap();if(!S.pr)S.pr=[{},{}];if(!S.cm)S.cm=[0,0];
+  var out=S.lu[t][i],pr=S.pr[t];
+  if(pr[out]!==undefined&&pr[out]===name)delete pr[out];
+  else{delete pr[out];pr[name]=out}
+  S.lu[t][i]=name;
+  if(j>=0)S.bn[t][j]=out;else{S.bn[t].push(out);if(S.roster&&S.roster[t].indexOf(name)<0)S.roster[t].push(name)}
+  S.cm[t]++;SEL=null;WARN=null;save();render();
+}
+function confirmWarn(){if(WARN)applySub(WARN.t,WARN.i,WARN.name,WARN.j)}
+var ASK=null,MSG=null,PICK=null;
+function stat(name,k){if(!S.st)S.st={};if(!S.st[name])S.st[name]={pt:0,bat:0,rec:0,err:0};S.st[name][k]++}
+function pickList(){return S.lu[0].slice()}
+function pickDo(i){var n=pickList()[i];if(n!==undefined)stat(n,PICK.kind);PICK=null;save();render()}
+function pickSkip(){PICK=null;render()}
+function rosterOf(t){return S.roster?S.roster[t]:S.start[t].concat(S.bn0?S.bn0[t]:[])}
+function lineupHtml(){
+  var h='<h1>Formazione titolare · Set '+(S.setNo+1)+'</h1><div class="st">Scegli chi parte in ogni posizione (la 1 è chi batte). Batte per prima: <b>'+esc(S.n[S.first])+'</b></div>';
+  for(var t=0;t<2;t++){
+    var ro=rosterOf(t);
+    h+='<div class="card"><div class="nm">'+esc(S.n[t])+'</div>';
+    for(var i=0;i<S.start[t].length;i++){
+      h+='<label>Posizione '+(i+1)+(i===0?' (batte)':'')+'</label><select id="l'+t+'_'+i+'">'+ro.map(function(p){return '<option'+(p===S.start[t][i]?' selected':'')+'>'+esc(p)+'</option>'}).join("")+'</select>';
+    }
+    h+='</div>';
+  }
+  return h+'<button class="ok" onclick="lineupOk()">Conferma formazioni</button>';
+}
+function lineupOk(){
+  var t,i;
+  for(t=0;t<2;t++){
+    var ch=[],n=S.start[t].length;
+    for(i=0;i<n;i++)ch.push(document.getElementById("l"+t+"_"+i).value);
+    S.start[t]=ch;
+  }
+  for(t=0;t<2;t++){
+    var c=S.start[t];
+    if(c.some(function(x,k){return c.indexOf(x)!==k})){note("Ogni giocatrice può comparire una sola volta: controlla "+S.n[t]+".");return}
+  }
+  if(!S.bn0)S.bn0=[[],[]];
+  for(t=0;t<2;t++){
+    var bn=rosterOf(t).filter(function(p){return S.start[t].indexOf(p)<0});
+    S.lu[t]=S.start[t].slice();S.bn[t]=bn.slice();S.bn0[t]=bn.slice();
+  }
+  S.pr=[{},{}];S.cm=[0,0];S.lineup=false;save();render();
+}
+function pickHtml(){
+  if(!PICK||!S)return "";
+  var ti={pt:"Chi ha fatto punto?",rec:"Errore in ricezione di chi?",err:"Chi ha sbagliato?"}[PICK.kind];
+  var h='<div class="card" style="border:2px solid var(--a)"><b>'+ti+'</b><div style="margin-top:6px">';
+  pickList().forEach(function(p,i){h+='<button class="s" style="margin:3px" onclick="pickDo('+i+')">'+esc(p)+'</button>'});
+  return h+'<button class="s g" style="margin:3px" onclick="pickSkip()">'+(PICK.kind==="pt"?"Errore avversari (salta)":"Salta")+'</button></div></div>';
+}
+function statsHtml(){
+  var st=S.st||{},nm=S.start[0].concat(S.bn0?S.bn0[0]:[]);
+  Object.keys(st).forEach(function(n){if(nm.indexOf(n)<0)nm.push(n)});
+  var tot={pt:0,bat:0,rec:0,err:0},h='<div style="overflow-x:auto"><table class="tb"><tr><th>Giocatrice</th><th>Punti</th><th>Err. battuta</th><th>Err. ricez.</th><th>Altri err.</th></tr>';
+  nm.forEach(function(n){var s=st[n]||{pt:0,bat:0,rec:0,err:0};tot.pt+=s.pt;tot.bat+=s.bat;tot.rec+=s.rec;tot.err+=s.err;h+='<tr><td>'+esc(n)+'</td><td>'+s.pt+'</td><td>'+s.bat+'</td><td>'+s.rec+'</td><td>'+s.err+'</td></tr>'});
+  return h+'<tr><td><b>Totale</b></td><td><b>'+tot.pt+'</b></td><td><b>'+tot.bat+'</b></td><td><b>'+tot.rec+'</b></td><td><b>'+tot.err+'</b></td></tr></table></div>';
+}
+function ask(text,fn){ASK={text:text,fn:fn};render();window.scrollTo(0,0)}
+function askYes(){var f=ASK.fn;ASK=null;f()}
+function askNo(){ASK=null;render()}
+function note(t){MSG=t;render();window.scrollTo(0,0)}
+function topHtml(){
+  var h="";
+  if(ASK)h+='<div class="card" style="border:2px solid var(--b)"><b>'+esc(ASK.text)+'</b><div class="row" style="margin:10px 0 0"><button class="b" onclick="askYes()">Sì</button><button class="g" onclick="askNo()">No</button></div></div>';
+  if(MSG)h+='<div class="card" style="border:2px solid var(--b)">'+esc(MSG)+'<div style="margin-top:8px"><button class="s g" onclick="MSG=null;render()">OK</button></div></div>';
+  return h;
+}
+function cancelWarn(){WARN=null;SEL=null;render()}
+function warnHtml(){
+  if(!WARN)return "";
+  return '<div class="card" style="border:2px solid var(--b)"><b>⚠ Attenzione</b><br>'+esc(WARN.out)+' è entrata al posto di '+esc(WARN.exp)+', quindi dovrebbe essere sostituita da '+esc(WARN.exp)+'. Vuoi far entrare '+esc(WARN.name)+' comunque?<div class="row" style="margin:10px 0 0"><button class="b" onclick="confirmWarn()">Sì, conferma</button><button class="g" onclick="cancelWarn()">No, annulla</button></div></div>';
+}
+/* campo: posizioni 1-6 (1 = battuta) */
+function court(t){
+  var l=S.lu[t],h='<div class="ct">';
+  if(l.length===6){
+    [3,2,1,4,5,0].forEach(function(i){h+=cell(l[i],i,t)});
+    h+='</div><div class="net">▲ rete · ▼ fondo campo (battuta dalla posizione 1)</div>';
+  }else{
+    l.forEach(function(p,i){h+=cell(p,i,t)});h+='</div>';
+  }
+  var nx=l.length>1?l[1]:l[0];
+  h+='<div class="net">Prossimo a battere dopo il cambio: <b>'+esc(nx)+'</b></div>';
+  h+='<div class="net">Cambi · '+(SEL&&SEL[0]===t?'tocca chi entra, oppure scrivi un nome nuovo':'tocca un giocatore in campo, poi chi entra')+'<br>'+S.bn[t].map(function(p,j){return '<button class="s bp" onclick="sub('+t+','+j+')">'+esc(p)+'</button>'}).join("")+'<br><input id="nw'+t+'" placeholder="Nuova giocatrice" style="width:58%;padding:6px;margin-top:4px"> <button class="s" onclick="subNew('+t+')">Entra</button></div>';
+  return h;
+}
+function cell(p,i,t){return '<div class="ce'+(i===0?' sv':'')+(SEL&&SEL[0]===t&&SEL[1]===i?' sel':'')+'" onclick="pick('+t+','+i+')"><i>'+(i===0?'Pos. 1 · batte':'Pos. '+(i+1))+'</i>'+esc(p)+(S.pr&&S.pr[t]&&S.pr[t][p]!==undefined?'<i>al posto di '+esc(S.pr[t][p])+'</i>':'')+'</div>'}
+function render(){
+  var el=document.getElementById("app"),h="";
+  if(V==="teams"){
+    h='<h1>Le mie squadre</h1><div class="card">';
+    if(!T.length)h+='<div class="st">Nessuna squadra salvata.</div>';
+    T.forEach(function(t){h+='<div class="li"><div><b>'+esc(t.name)+'</b><br><span style="font-size:13px;color:var(--mut)">'+t.players.map(esc).join(", ")+'</span></div><div style="display:flex;gap:6px"><button class="s g" onclick="editTeam(\''+t.id+'\')">Modifica</button><button class="s b" onclick="delTeam(\''+t.id+'\')">✕</button></div></div>'});
+    h+='</div><div class="row"><button onclick="newTeam()">+ Nuova squadra</button><button class="g" onclick="go(\'setup\')">Indietro</button></div>';
+  }else if(V==="edit"){
+    h='<h1>'+(E.id?"Modifica squadra":"Nuova squadra")+'</h1><div class="card"><label>Nome squadra</label><input id="tn" value="'+esc(E.name)+'">'
+    +'<label>Giocatori, uno per riga, nell’ordine del campo: la riga 1 è la posizione 1 (batte), poi 2, 3, 4, 5, 6. I giocatori dopo la sesta restano in panchina.</label><textarea id="tp">'+esc(E.players.join("\n"))+'</textarea></div>'
+    +'<div class="row"><button class="ok" onclick="saveTeam()">Salva</button><button class="g" onclick="go(\'teams\')">Annulla</button></div>';
+  }else if(S&&S.lineup&&V!=="setup"){
+    h=lineupHtml();
+  }else if(V==="stats"&&S){
+    h='<h1>Statistiche '+esc(S.n[0])+'</h1><div class="card">'+statsHtml()+'</div><button class="g" onclick="go(\'match\')">Indietro</button>';
+  }else if(V==="setup"||!S){
+    var opt=T.map(function(t){return '<option value="'+t.id+'">'+esc(t.name)+'</option>'}).join("");
+    h='<h1>Giro Pallavolo CSI</h1>';
+    if(!T.length)h+='<div class="card">Per iniziare salva almeno una squadra con i suoi giocatori nell’ordine di campo.</div><button onclick="newTeam()">+ Nuova squadra</button>';
+    else{
+      h+='<div class="card"><label>Squadra 1</label><select id="s0">'+opt+'</select><label>Squadra 2</label><select id="s1">'+opt+'<option value="gen">Avversari (senza nomi)</option></select>'
+      +'<label>Batte per primo nel set 1</label><select id="fs"><option value="0">Squadra 1</option><option value="1">Squadra 2</option></select></div>'
+      +'<div class="row"><button class="ok" onclick="start()">Inizia partita</button><button class="g" onclick="go(\'teams\')">Gestisci squadre</button></div>';
+    }
+  }else{
+    h=warnHtml()+pickHtml()+'<div class="st">Set '+(S.setNo+1)+' di 3 · Set vinti '+S.won[0]+'–'+S.won[1]+' · si gioca a 25 secco</div><div class="row">';
+    for(var t=0;t<2;t++){
+      var on=(t===S.srv&&!S.ended);
+      h+='<div class="card" style="margin:0;border-color:'+(on?'var(--ok)':'var(--bd)')+'"><div class="nm">'+esc(S.n[t])+'</div><div class="sc">'+S.sc[t]+'</div><div class="srv">'+(on?"● BATTE":"")+'</div><div class="st" style="margin:0"><b>Set vinti: '+S.won[t]+'</b> · Cambi: '+((S.cm||[0,0])[t])+'</div></div>';
+    }
+    h+='</div>';
+    if(S.ended){
+      h+='<div class="card ban">Set '+(S.setNo+1)+' vinto da '+esc(S.n[S.sc[0]>S.sc[1]?0:1])+' ('+S.sc[0]+'–'+S.sc[1]+')</div>';
+      if(S.over){
+        var w=S.won[0]>S.won[1]?0:1;
+        h+='<div class="card ban">Partita finita: vince '+esc(S.n[w])+' '+S.won[w]+'–'+S.won[1-w]+'<div style="margin-top:8px">'+S.res.map(function(r,i){return '<span class="pill">Set '+(i+1)+': '+r[0]+'–'+r[1]+'</span>'}).join("")+'</div></div>';
+      h+='<div class="card"><b>Statistiche '+esc(S.n[0])+'</b>'+statsHtml()+'</div>';}else h+='<button class="ok" style="margin-bottom:10px" onclick="nextSet()">Inizia set '+(S.setNo+2)+'</button>';
+    }else{
+      var left=3-S.run;
+      h+='<div class="st">Batte <b>'+esc(S.lu[S.srv][0])+'</b> · '+(S.run>0?"battuta senza ripetizione":(S.att===1?"1ª battuta (si può ripetere)":"2ª battuta (ultima)"))+' · cambio dopo '+left+' punt'+(left===1?"o":"i")+' di fila</div>';
+      h+='<div class="row"><button onclick="point(0)">Punto '+esc(S.n[0])+'</button><button class="b" onclick="point(1)">Punto '+esc(S.n[1])+'</button></div>';
+      h+='<button class="g" style="margin-bottom:10px" onclick="fault()">Battuta sbagliata ('+(S.run===0&&S.att===1?"si ripete":"punto agli avversari")+')</button>';
+    }
+    for(var k=0;k<2;k++)h+='<div class="card"><div class="nm">'+esc(S.n[k])+'</div>'+court(k)+'</div>';
+    h+='<button class="g" style="margin-bottom:10px" onclick="go(\'stats\')">Statistiche giocatrici</button>';h+='<div class="row"><button class="g" onclick="undo()" '+(H.length?"":"disabled")+'>↶ Annulla</button><button class="g" onclick="reset()">Fine partita</button></div>';
+    if(S.res.length&&!S.over)h+='<div style="text-align:center">'+S.res.map(function(r,i){return '<span class="pill">Set '+(i+1)+': '+r[0]+'–'+r[1]+'</span>'}).join("")+'</div>';
+  }
+  el.innerHTML=topHtml()+h;
+}
+load();render();
+</script>
+</body>
+</html>
