@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Giro Pallavolo CSI</title>
+<title>Volley One Ghisalba · Giro partita</title>
+<meta name="theme-color" content="#1e3a8a">
 <style>
-:root{--bg:#f4f5f7;--card:#fff;--tx:#14181f;--mut:#6a7280;--a:#1f6feb;--b:#e5484d;--ok:#12a150;--bd:#dde1e7;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#f4f5f7;--card:#fff;--tx:#14181f;--mut:#6a7280;--a:#1e3a8a;--b:#b42424;--gd:#fccc3c;--ok:#12a150;--bd:#dde1e7;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1218;--card:#1a1f29;--tx:#eef1f6;--mut:#98a1b0;--bd:#2c3340;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0f1218;--card:#1a1f29;--tx:#eef1f6;--mut:#98a1b0;--bd:#2c3340;color-scheme:dark}
 *{box-sizing:border-box}
@@ -32,8 +33,18 @@ button:disabled{opacity:.4}
 .ce.sv{border:2px solid var(--ok);background:var(--card)}
 .ce.sv i{color:var(--ok);font-weight:700}
 .ce.sel{outline:3px solid var(--a)}
+.hd{display:flex;align-items:center;gap:12px;padding:12px;margin:-12px -12px 14px;background:var(--a);color:#fff;border-radius:0 0 16px 16px;border-bottom:4px solid var(--gd)}
+.hd img,.hd svg{width:46px;height:54px;flex:none;object-fit:contain}
+.hd b{font-size:18px;display:block;line-height:1.1;letter-spacing:.3px}
+.hd span{font-size:12px;opacity:.9}
 .rm .ce{font-size:17px;padding:14px 4px}
 .rm .ce i{font-size:12px}
+.rm .ce.sm{font-size:14.5px;padding:4px 2px;min-height:41px}
+.rm .ce.sm i{font-size:9.5px;line-height:1.1}
+.hd.sm{padding:5px 10px;margin:-12px -12px 7px;border-bottom-width:3px}
+.hd.sm img,.hd.sm svg{width:28px;height:32px}
+.hd.sm b{font-size:14px}
+.hd.sm span{font-size:9px}
 table.tb{width:100%;border-collapse:collapse;font-size:14px}
 .tb th,.tb td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--bd)}
 .tb td:first-child,.tb th:first-child{text-align:left}
@@ -46,6 +57,7 @@ button.bp{background:var(--mut);margin:3px 3px 0 0}
 <body>
 <div class="w" id="app"></div>
 <script>
+var LOGO="data:image/png;base64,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"; /* stemma della società (immagine incorporata): se vuoto si usa un pallone semplice */
 var COACH_CODE="CSI2026"; /* codice per entrare come assistente allenatore: scrivi "" per non chiederlo */
 var KEY="giro-pallavolo-v2",RM=false,ROLE=null,LV={db:"",code:""},SP=null,SD=null,SERR=false,HI=[],HX=null,T=[],S=null,H=[],V="setup",E=null;
 function load(){try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);T=o.T||[];S=o.S;H=o.H||[];HI=o.HI||[];LV=o.LV||LV}}catch(e){}V=S?"match":"setup"}
@@ -127,8 +139,13 @@ var ASK=null,MSG=null,PICK=null;
 function stat(name,k){if(!S.st)S.st={};if(!S.st[name])S.st[name]={pt:0,bat:0,rec:0,err:0};S.st[name][k]++}
 function pickList(){return S.lu[0].slice()}
 function pickDo(i){var n=pickList()[i];if(n!==undefined)stat(n,PICK.kind);PICK=null;save();render()}
+function brandHtml(){
+  var ic=LOGO?'<img src="'+LOGO+'" alt="">':'<svg viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2"><circle cx="20" cy="20" r="17"/><path d="M20 3c-6 6-6 22 0 34M5 14c10 2 20 8 30 20M35 12C25 14 15 20 8 32"/></svg>';
+  return '<div class="hd'+(RM?' sm':'')+'">'+ic+'<div><b>VOLLEY ONE GHISALBA</b><span>Giro partita · CSI Esordienti</span></div></div>';
+}
 function pickSkip(){PICK=null;render()}
 function roleInit(){
+  if(LOGO){var lk=document.createElement("link");lk.rel="apple-touch-icon";lk.href=LOGO;document.head.appendChild(lk)}
   try{ROLE=localStorage.getItem("giro-ruolo-v1")}catch(e){}
   if(new URLSearchParams(location.search).get("modo")==="punti"){ROLE="punti";setRoleSave("punti")}
   RM=(ROLE==="punti");
@@ -145,26 +162,41 @@ function roleHtml(){
   +'<div class="card"><b>Assistente allenatore</b><div class="st" style="text-align:left">Tutte le funzioni: statistiche, storico, formazioni, live.</div>'+(COACH_CODE?'<input id="rc" type="password" placeholder="Codice allenatore" style="margin-bottom:10px">':'')+'<button class="ok" onclick="coachIn()">Entra come assistente allenatore</button></div>';
 }
 function appLinks(){var b=location.href.split("#")[0].split("?")[0];return[b,b+"?modo=punti"]}
+function courtC(t){
+  var l=S.lu[t],h='<div class="ct" style="gap:4px;margin-top:3px">';
+  var ord=l.length===6?[3,2,1,4,5,0]:l.map(function(_,i){return i});
+  ord.forEach(function(i){
+    h+='<div class="ce sm'+(i===0?' sv':'')+(SEL&&SEL[0]===t&&SEL[1]===i?' sel':'')+'" onclick="pick('+t+','+i+')"><i>'+(i===0?'Pos. 1 · batte':'Pos. '+(i+1))+'</i>'+esc(l[i])+'</div>';
+  });
+  return h+'</div>';
+}
+function benchC(){
+  if(!SEL)return "";
+  var t=SEL[0],h='<div class="card" style="padding:8px;margin-bottom:6px"><div class="st" style="margin:0 0 4px">Cambio '+esc(S.n[t])+' · tocca chi entra</div>';
+  S.bn[t].forEach(function(p,j){h+='<button class="s bp" onclick="sub('+t+','+j+')">'+esc(p)+'</button>'});
+  return h+'<div style="display:flex;gap:6px;margin-top:4px"><input id="nw'+t+'" placeholder="Nuova giocatrice" style="padding:6px"><button class="s" style="width:auto" onclick="subNew('+t+')">Entra</button></div></div>';
+}
 function refMatch(){
   var h=warnHtml()+cambioHtml(),t;
-  h+='<div class="st">Set '+(S.setNo+1)+' di 3 · set vinti '+S.won[0]+'–'+S.won[1]+'</div><div class="row" style="margin-bottom:8px">';
+  h+='<div class="row" style="gap:8px;margin-bottom:6px">';
   for(t=0;t<2;t++){
     var on=(t===S.srv&&!S.ended),n=(S.to||[0,0])[t];
-    h+='<div class="card" style="margin:0;padding:8px;border-color:'+(on?'var(--ok)':'var(--bd)')+'"><div class="nm">'+esc(S.n[t])+'</div><div class="sc" style="font-size:44px">'+S.sc[t]+'</div><div class="srv">'+(on?"● BATTE":"")+'</div><div class="st" style="margin:0">Time-out: '+n+'/2 <button class="s g" onclick="tmo('+t+')"'+(n>=2?' disabled':'')+'>+</button></div></div>';
+    h+='<div class="card" style="margin:0;padding:5px;text-align:center;border-color:'+(on?'var(--ok)':'var(--bd)')+'"><div class="nm" style="margin:0;font-size:13px">'+esc(S.n[t])+' <span style="color:var(--mut);font-weight:400">· set '+S.won[t]+'</span></div><div class="sc" style="font-size:35px">'+S.sc[t]+'</div><div style="font-size:11px;min-height:21px"><span style="color:var(--ok);font-weight:700">'+(on?"● BATTE":"")+'</span> <span style="color:var(--mut)">T.O. '+n+'/2</span> <button class="s g" style="padding:2px 8px;font-size:12px" onclick="tmo('+t+')"'+(n>=2?' disabled':'')+'>+</button></div></div>';
   }
   h+='</div>';
   if(S.ended){
-    h+='<div class="card ban">Set '+(S.setNo+1)+' vinto da '+esc(S.n[S.sc[0]>S.sc[1]?0:1])+' ('+S.sc[0]+'–'+S.sc[1]+')</div>';
-    if(S.over){var w=S.won[0]>S.won[1]?0:1;h+='<div class="card ban">Partita finita: vince '+esc(S.n[w])+' '+S.won[w]+'–'+S.won[1-w]+'</div>'}
-    else h+='<button class="ok" style="margin-bottom:10px" onclick="nextSet()">Inizia set '+(S.setNo+2)+'</button>';
+    h+='<div class="card ban" style="padding:8px;margin-bottom:6px">Set '+(S.setNo+1)+' vinto da '+esc(S.n[S.sc[0]>S.sc[1]?0:1])+' ('+S.sc[0]+'–'+S.sc[1]+')</div>';
+    if(S.over){var w=S.won[0]>S.won[1]?0:1;h+='<div class="card ban" style="padding:8px;margin-bottom:6px">Partita finita: vince '+esc(S.n[w])+' '+S.won[w]+'–'+S.won[1-w]+'</div>'}
+    else h+='<button class="ok" style="margin-bottom:6px;padding:10px" onclick="nextSet()">Inizia set '+(S.setNo+2)+'</button>';
   }else{
-    var left=3-S.run;
-    h+='<div class="st">Batte <b>'+esc(S.lu[S.srv][0])+'</b> · '+(S.run>0?"battuta senza ripetizione":(S.att===1?"1ª battuta (si può ripetere)":"2ª battuta (ultima)"))+' · cambio dopo '+left+' punt'+(left===1?"o":"i")+' di fila</div>';
-    h+='<div class="row"><button onclick="point(0)">Punto '+esc(S.n[0])+'</button><button class="b" onclick="point(1)">Punto '+esc(S.n[1])+'</button></div>';
-    h+='<div style="margin-bottom:10px"><button class="s g" style="font-size:13px" onclick="fault()">Errore battuta ('+(S.run===0&&S.att===1?"si ripete":"punto agli avversari")+')</button></div>';
+    var left=3-S.run,rep=(S.run===0&&S.att===1);
+    h+='<div style="font-size:12px;color:var(--mut);text-align:center;margin-bottom:5px">Set '+(S.setNo+1)+'/3 · batte <b style="color:var(--tx)">'+esc(S.lu[S.srv][0])+'</b> · '+(S.run>0?"senza ripetizione":(S.att===1?"1ª battuta":"2ª battuta (ultima)"))+' · cambio tra '+left+' pt</div>';
+    h+='<div class="row" style="gap:8px;margin-bottom:6px"><button style="padding:11px 6px" onclick="point(0)">Punto '+esc(S.n[0])+'</button><button class="b" style="padding:11px 6px" onclick="point(1)">Punto '+esc(S.n[1])+'</button></div>';
+    h+='<div style="text-align:center;margin-bottom:5px"><button class="s g" style="font-size:12px;padding:5px 10px" onclick="fault()">Errore battuta ('+(rep?"si ripete":"punto agli avversari")+')</button></div>';
   }
-  for(var k=0;k<2;k++)h+='<div class="card"><div class="nm">'+esc(S.n[k])+'</div>'+court(k)+'</div>';
-  h+='<div style="display:flex;gap:8px"><button class="s g" onclick="undo()" '+(H.length?"":"disabled")+'>↶ Annulla</button><button class="s g" onclick="reset()">Fine partita</button></div>';
+  for(var k=0;k<2;k++)h+='<div class="card" style="padding:5px 6px;margin-bottom:5px"><div class="nm" style="font-size:12px;margin:0">'+esc(S.n[k])+'</div>'+courtC(k)+'</div>';
+  h+=benchC();
+  h+='<div style="display:flex;gap:8px;justify-content:center"><button class="s g" onclick="undo()" '+(H.length?"":"disabled")+'>↶ Annulla</button><button class="s g" onclick="reset()">Fine partita</button></div>';
   return '<div class="rm">'+h+'</div>';
 }
 function cmbOk(){S.cmb=false;save();render()}
@@ -198,7 +230,7 @@ function liveHtml(){
     h+='<div class="card"><div class="st" style="text-align:left">Incolla qui l’indirizzo del tuo database Firebase (lo trovi nella pagina Realtime Database, in alto).</div><input id="ldb" placeholder="https://nome-default-rtdb.europe-west1.firebasedatabase.app"><div style="margin-top:10px"><button class="ok" onclick="liveSave()">Salva</button></div></div>';
   }else{
     var l=liveLink();
-    h+='<div class="card"><b>Link per seguire la partita</b><div class="st" style="text-align:left">Resta sempre lo stesso: mandalo una volta ai genitori e si aggiorna da solo a ogni partita. Chi lo apre può solo guardare.</div><a href="https://wa.me/?text='+encodeURIComponent("Segui la partita in diretta: "+l)+'" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;color:#fff;background:var(--ok);border-radius:12px;padding:14px;font-weight:600">Invia su WhatsApp</a><textarea readonly style="min-height:90px;margin-top:8px">'+esc(l)+'</textarea></div>';
+    h+='<div class="card"><b>Link per seguire la partita</b><div class="st" style="text-align:left">Resta sempre lo stesso: mandalo una volta ai genitori e si aggiorna da solo a ogni partita. Chi lo apre può solo guardare.</div><a href="https://wa.me/?text='+encodeURIComponent("Volley One Ghisalba, segui la partita in diretta: "+l)+'" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;color:#fff;background:var(--ok);border-radius:12px;padding:14px;font-weight:600">Invia su WhatsApp</a><textarea readonly style="min-height:90px;margin-top:8px">'+esc(l)+'</textarea></div>';
     h+='<div class="row"><button class="g" onclick="liveTest()">Prova connessione</button><button class="g" onclick="liveReset()">Cambia database</button></div>';
   }
   return h+'<button class="g" onclick="go(S?\'match\':\'setup\')">Indietro</button>';
@@ -211,7 +243,7 @@ function spectPoll(){
   fetch(SP.db+"/live/"+SP.code+".json").then(function(r){return r.json()}).then(function(j){SD=j;SERR=false;render()}).catch(function(){SERR=true;render()});
 }
 function spectHtml(){
-  var h='<h1>Partita in diretta</h1>';
+  var h=brandHtml()+'<h1>Partita in diretta</h1>';
   if(!SD)return h+'<div class="card st">'+(SERR?"Connessione assente, riprovo…":"Caricamento…")+'</div>';
   if(SD.idle||!SD.n)return h+'<div class="card st">Nessuna partita in corso.</div>';
   h+='<div class="st">Set '+esc(SD.set)+' di 3 · set vinti '+esc(SD.won[0])+'–'+esc(SD.won[1])+(SD.over?' · partita finita':'')+'</div><div class="row">';
@@ -292,7 +324,7 @@ function askYes(){var f=ASK.fn;ASK=null;f()}
 function askNo(){ASK=null;render()}
 function note(t){MSG=t;render();window.scrollTo(0,0)}
 function topHtml(){
-  var h="";
+  var h=brandHtml();
   if(ASK)h+='<div class="card" style="border:2px solid var(--b)"><b>'+esc(ASK.text)+'</b><div class="row" style="margin:10px 0 0"><button class="b" onclick="askYes()">Sì</button><button class="g" onclick="askNo()">No</button></div></div>';
   if(MSG)h+='<div class="card" style="border:2px solid var(--b)">'+esc(MSG)+'<div style="margin-top:8px"><button class="s g" onclick="MSG=null;render()">OK</button></div></div>';
   return h;
@@ -344,7 +376,7 @@ function render(){
     h='<h1>Statistiche '+esc(S.n[0])+'</h1><div class="card">'+statsHtml()+'</div>'+waHtml(recOf())+'<button class="g" onclick="go(\'match\')">Indietro</button>';
   }else if(V==="setup"||!S){
     var opt=T.map(function(t){return '<option value="'+t.id+'">'+esc(t.name)+'</option>'}).join("");
-    h='<h1>Giro Pallavolo CSI</h1><button class="g" style="margin-bottom:10px" onclick="go(\'hist\')">Storico partite ('+HI.length+')</button><button class="g" style="margin-bottom:10px" onclick="go(\'live\')">Link per altri e live</button>';
+    h='<h1>Nuova partita</h1><button class="g" style="margin-bottom:10px" onclick="go(\'hist\')">Storico partite ('+HI.length+')</button><button class="g" style="margin-bottom:10px" onclick="go(\'live\')">Link per altri e live</button>';
     if(!T.length)h+='<div class="card">Per iniziare salva almeno una squadra con i suoi giocatori nell’ordine di campo.</div><button onclick="newTeam()">+ Nuova squadra</button>';
     else{
       h+='<div class="card"><label>Squadra 1</label><select id="s0">'+opt+'</select><label>Squadra 2</label><select id="s1">'+opt+'<option value="gen">Avversari (senza nomi)</option></select>'
