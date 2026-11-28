@@ -32,6 +32,8 @@ button:disabled{opacity:.4}
 .ce.sv{border:2px solid var(--ok);background:var(--card)}
 .ce.sv i{color:var(--ok);font-weight:700}
 .ce.sel{outline:3px solid var(--a)}
+.rm .ce{font-size:17px;padding:14px 4px}
+.rm .ce i{font-size:12px}
 table.tb{width:100%;border-collapse:collapse;font-size:14px}
 .tb th,.tb td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--bd)}
 .tb td:first-child,.tb th:first-child{text-align:left}
@@ -44,7 +46,8 @@ button.bp{background:var(--mut);margin:3px 3px 0 0}
 <body>
 <div class="w" id="app"></div>
 <script>
-var KEY="giro-pallavolo-v2",LV={db:"",code:""},SP=null,SD=null,SERR=false,HI=[],HX=null,T=[],S=null,H=[],V="setup",E=null;
+var COACH_CODE="CSI2026"; /* codice per entrare come assistente allenatore: scrivi "" per non chiederlo */
+var KEY="giro-pallavolo-v2",RM=false,ROLE=null,LV={db:"",code:""},SP=null,SD=null,SERR=false,HI=[],HX=null,T=[],S=null,H=[],V="setup",E=null;
 function load(){try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);T=o.T||[];S=o.S;H=o.H||[];HI=o.HI||[];LV=o.LV||LV}}catch(e){}V=S?"match":"setup"}
 function save(){try{if(S&&S.over)archive()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify({T:T,S:S,H:H,HI:HI,LV:LV}))}catch(e){}try{liveSoon()}catch(e){}}
 function esc(s){return String(s).replace(/[&<>]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;"}[c]})}
@@ -78,11 +81,11 @@ function undo(){if(H.length){S=JSON.parse(H.pop());if(!S.over)HI=HI.filter(funct
 function rot(t){S.lu[t].push(S.lu[t].shift())}
 function side(){S.srv=1-S.srv;rot(S.srv);S.run=0;S.att=1}
 function point(t,np){
-  var was=S.srv;snap();S.sc[t]++;
+  var was=S.srv;snap();S.sc[t]++;if(S.setNo===2&&!S.cc&&S.sc[t]>=12){S.cc=true;S.cmb=true}
   if(S.sc[t]>=25){S.res.push([S.sc[0],S.sc[1]]);S.won[t]++;S.ended=true;S.over=(S.setNo===2)}
   else if(t===S.srv){S.run++;S.att=1;if(S.run>=3)side()}
   else side();
-  if(!np)PICK={kind:t===0?"pt":(was===1?"rec":"err")};else PICK=null;
+  if(!np&&!RM)PICK={kind:t===0?"pt":(was===1?"rec":"err")};else PICK=null;
   save();render();
 }
 function fault(){var sv=S.srv,nm=S.lu[sv][0];if(S.run===0&&S.att===1){snap();if(sv===0)stat(nm,"bat");S.att=2;save();render()}else{point(1-sv,true);if(sv===0){stat(nm,"bat");save();render()}}}
@@ -125,6 +128,50 @@ function stat(name,k){if(!S.st)S.st={};if(!S.st[name])S.st[name]={pt:0,bat:0,rec
 function pickList(){return S.lu[0].slice()}
 function pickDo(i){var n=pickList()[i];if(n!==undefined)stat(n,PICK.kind);PICK=null;save();render()}
 function pickSkip(){PICK=null;render()}
+function roleInit(){
+  try{ROLE=localStorage.getItem("giro-ruolo-v1")}catch(e){}
+  if(new URLSearchParams(location.search).get("modo")==="punti"){ROLE="punti";setRoleSave("punti")}
+  RM=(ROLE==="punti");
+}
+function setRoleSave(r){try{if(r)localStorage.setItem("giro-ruolo-v1",r);else localStorage.removeItem("giro-ruolo-v1")}catch(e){}}
+function setRole(r){ROLE=r;RM=(r==="punti");setRoleSave(r);V=S?"match":"setup";render()}
+function coachIn(){
+  var c=document.getElementById("rc");
+  if(COACH_CODE&&(!c||c.value.trim()!==COACH_CODE)){note("Codice non corretto.");return}
+  setRole("coach");
+}
+function roleHtml(){
+  return '<h1>Chi sei?</h1><div class="card"><b>Responsabile punti</b><div class="st" style="text-align:left">Punteggio, battute e giri delle giocatrici di entrambe le squadre.</div><button onclick="setRole(\'punti\')">Entra come responsabile punti</button></div>'
+  +'<div class="card"><b>Assistente allenatore</b><div class="st" style="text-align:left">Tutte le funzioni: statistiche, storico, formazioni, live.</div>'+(COACH_CODE?'<input id="rc" type="password" placeholder="Codice allenatore" style="margin-bottom:10px">':'')+'<button class="ok" onclick="coachIn()">Entra come assistente allenatore</button></div>';
+}
+function appLinks(){var b=location.href.split("#")[0].split("?")[0];return[b,b+"?modo=punti"]}
+function refMatch(){
+  var h=warnHtml()+cambioHtml(),t;
+  h+='<div class="st">Set '+(S.setNo+1)+' di 3 · set vinti '+S.won[0]+'–'+S.won[1]+'</div><div class="row" style="margin-bottom:8px">';
+  for(t=0;t<2;t++){
+    var on=(t===S.srv&&!S.ended),n=(S.to||[0,0])[t];
+    h+='<div class="card" style="margin:0;padding:8px;border-color:'+(on?'var(--ok)':'var(--bd)')+'"><div class="nm">'+esc(S.n[t])+'</div><div class="sc" style="font-size:44px">'+S.sc[t]+'</div><div class="srv">'+(on?"● BATTE":"")+'</div><div class="st" style="margin:0">Time-out: '+n+'/2 <button class="s g" onclick="tmo('+t+')"'+(n>=2?' disabled':'')+'>+</button></div></div>';
+  }
+  h+='</div>';
+  if(S.ended){
+    h+='<div class="card ban">Set '+(S.setNo+1)+' vinto da '+esc(S.n[S.sc[0]>S.sc[1]?0:1])+' ('+S.sc[0]+'–'+S.sc[1]+')</div>';
+    if(S.over){var w=S.won[0]>S.won[1]?0:1;h+='<div class="card ban">Partita finita: vince '+esc(S.n[w])+' '+S.won[w]+'–'+S.won[1-w]+'</div>'}
+    else h+='<button class="ok" style="margin-bottom:10px" onclick="nextSet()">Inizia set '+(S.setNo+2)+'</button>';
+  }else{
+    var left=3-S.run;
+    h+='<div class="st">Batte <b>'+esc(S.lu[S.srv][0])+'</b> · '+(S.run>0?"battuta senza ripetizione":(S.att===1?"1ª battuta (si può ripetere)":"2ª battuta (ultima)"))+' · cambio dopo '+left+' punt'+(left===1?"o":"i")+' di fila</div>';
+    h+='<div class="row"><button onclick="point(0)">Punto '+esc(S.n[0])+'</button><button class="b" onclick="point(1)">Punto '+esc(S.n[1])+'</button></div>';
+    h+='<div style="margin-bottom:10px"><button class="s g" style="font-size:13px" onclick="fault()">Errore battuta ('+(S.run===0&&S.att===1?"si ripete":"punto agli avversari")+')</button></div>';
+  }
+  for(var k=0;k<2;k++)h+='<div class="card"><div class="nm">'+esc(S.n[k])+'</div>'+court(k)+'</div>';
+  h+='<div style="display:flex;gap:8px"><button class="s g" onclick="undo()" '+(H.length?"":"disabled")+'>↶ Annulla</button><button class="s g" onclick="reset()">Fine partita</button></div>';
+  return '<div class="rm">'+h+'</div>';
+}
+function cmbOk(){S.cmb=false;save();render()}
+function cambioHtml(){
+  if(!S.cmb)return "";
+  return '<div class="card ban" style="border:2px solid var(--b)">🔄 CAMBIO CAMPO<br><span style="font-weight:400">Una squadra ha fatto 12 punti nel terzo set: le squadre cambiano campo.</span><div style="margin-top:8px"><button class="b" onclick="cmbOk()">Fatto</button></div></div>';
+}
 var LT=null,DBRE=/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/;
 function liveSoon(){if(SP||!LV.db||!LV.code)return;clearTimeout(LT);LT=setTimeout(function(){livePush().catch(function(){})},400)}
 function liveObj(){
@@ -144,7 +191,9 @@ function liveTest(){
   livePush().then(function(r){note(r.ok?"Connessione riuscita: il live funziona.":"Il database ha risposto con errore "+r.status+". Controlla le regole.")}).catch(function(){note("Connessione non riuscita. Il live funziona solo dalla versione su GitHub, non dal link di Claude.")});
 }
 function liveHtml(){
-  var h='<h1>Live per i genitori</h1>';
+  var h='<h1>Link e live</h1>';
+  var al=appLinks();
+  h+='<div class="card"><b>Link dell’app</b><div class="st" style="text-align:left">Chi lo apre sceglie il proprio ruolo.</div><textarea readonly style="min-height:60px">'+esc(al[0])+'</textarea></div>';
   if(!LV.db){
     h+='<div class="card"><div class="st" style="text-align:left">Incolla qui l’indirizzo del tuo database Firebase (lo trovi nella pagina Realtime Database, in alto).</div><input id="ldb" placeholder="https://nome-default-rtdb.europe-west1.firebasedatabase.app"><div style="margin-top:10px"><button class="ok" onclick="liveSave()">Salva</button></div></div>';
   }else{
@@ -194,7 +243,7 @@ function waHtml(R){
 }
 function rosterOf(t){return S.roster?S.roster[t]:S.start[t].concat(S.bn0?S.bn0[t]:[])}
 function lineupHtml(){
-  var h='<h1>Formazione titolare · Set '+(S.setNo+1)+'</h1><div class="st">Scegli chi parte in ogni posizione (la 1 è chi batte). Batte per prima: <b>'+esc(S.n[S.first])+'</b></div>';
+  var h='<h1>Formazione titolare · Set '+(S.setNo+1)+'</h1><div class="st">Scegli chi parte in ogni posizione (la 1 è chi batte). '+(S.setNo===2?'':'Batte per prima: <b>'+esc(S.n[S.first])+'</b>')+'</div>'+(S.setNo===2?'<div class="card"><b>Terzo set: estrazione con i capitani</b><label>Chi batte per primo?</label><select id="lf"><option value="">Scegli…</option><option value="0">'+esc(S.n[0])+'</option><option value="1">'+esc(S.n[1])+'</option></select></div>':'');
   for(var t=0;t<2;t++){
     var ro=rosterOf(t);
     h+='<div class="card"><div class="nm">'+esc(S.n[t])+'</div>';
@@ -212,6 +261,7 @@ function lineupOk(){
     for(i=0;i<n;i++)ch.push(document.getElementById("l"+t+"_"+i).value);
     S.start[t]=ch;
   }
+  if(S.setNo===2){var lf=document.getElementById("lf").value;if(lf===""){note("Scegli chi batte per primo dopo l’estrazione.");return}S.first=+lf;S.srv=S.first}
   for(t=0;t<2;t++){
     var c=S.start[t];
     if(c.some(function(x,k){return c.indexOf(x)!==k})){note("Ogni giocatrice può comparire una sola volta: controlla "+S.n[t]+".");return}
@@ -221,7 +271,7 @@ function lineupOk(){
     var bn=rosterOf(t).filter(function(p){return S.start[t].indexOf(p)<0});
     S.lu[t]=S.start[t].slice();S.bn[t]=bn.slice();S.bn0[t]=bn.slice();
   }
-  S.pr=[{},{}];S.cm=[0,0];S.to=[0,0];S.lineup=false;save();render();
+  S.pr=[{},{}];S.cm=[0,0];S.to=[0,0];S.cc=false;S.cmb=false;S.lineup=false;save();render();
 }
 function pickHtml(){
   if(!PICK||!S)return "";
@@ -270,6 +320,8 @@ function cell(p,i,t){return '<div class="ce'+(i===0?' sv':'')+(SEL&&SEL[0]===t&&
 function render(){
   var el=document.getElementById("app"),h="";
   if(SP){el.innerHTML=spectHtml();return}
+  if(!ROLE){el.innerHTML=topHtml()+roleHtml();return}
+  if(RM&&S&&!S.lineup&&V==="match"){el.innerHTML=topHtml()+refMatch();wake();return}
   if(V==="live"){
     h=liveHtml();
   }else if(V==="hist"){
@@ -292,7 +344,7 @@ function render(){
     h='<h1>Statistiche '+esc(S.n[0])+'</h1><div class="card">'+statsHtml()+'</div>'+waHtml(recOf())+'<button class="g" onclick="go(\'match\')">Indietro</button>';
   }else if(V==="setup"||!S){
     var opt=T.map(function(t){return '<option value="'+t.id+'">'+esc(t.name)+'</option>'}).join("");
-    h='<h1>Giro Pallavolo CSI</h1><button class="g" style="margin-bottom:10px" onclick="go(\'hist\')">Storico partite ('+HI.length+')</button><button class="g" style="margin-bottom:10px" onclick="go(\'live\')">Live: link per seguire la partita</button>';
+    h='<h1>Giro Pallavolo CSI</h1><button class="g" style="margin-bottom:10px" onclick="go(\'hist\')">Storico partite ('+HI.length+')</button><button class="g" style="margin-bottom:10px" onclick="go(\'live\')">Link per altri e live</button>';
     if(!T.length)h+='<div class="card">Per iniziare salva almeno una squadra con i suoi giocatori nell’ordine di campo.</div><button onclick="newTeam()">+ Nuova squadra</button>';
     else{
       h+='<div class="card"><label>Squadra 1</label><select id="s0">'+opt+'</select><label>Squadra 2</label><select id="s1">'+opt+'<option value="gen">Avversari (senza nomi)</option></select>'
@@ -300,7 +352,7 @@ function render(){
       +'<div class="row"><button class="ok" onclick="start()">Inizia partita</button><button class="g" onclick="go(\'teams\')">Gestisci squadre</button></div>';
     }
   }else{
-    h=warnHtml()+pickHtml()+'<div class="st">Set '+(S.setNo+1)+' di 3 · Set vinti '+S.won[0]+'–'+S.won[1]+' · si gioca a 25 secco</div><div class="row">';
+    h=warnHtml()+cambioHtml()+pickHtml()+'<div class="st">Set '+(S.setNo+1)+' di 3 · Set vinti '+S.won[0]+'–'+S.won[1]+' · si gioca a 25 secco</div><div class="row">';
     for(var t=0;t<2;t++){
       var on=(t===S.srv&&!S.ended);
       h+='<div class="card" style="margin:0;border-color:'+(on?'var(--ok)':'var(--bd)')+'"><div class="nm">'+esc(S.n[t])+'</div><div class="sc">'+S.sc[t]+'</div><div class="srv">'+(on?"● BATTE":"")+'</div><div class="st" style="margin:0"><b>Set vinti: '+S.won[t]+'</b> · Cambi: '+((S.cm||[0,0])[t])+'</div><div class="st" style="margin:4px 0 0">Time-out: '+((S.to||[0,0])[t])+'/2 <button class="s g" onclick="tmo('+t+')"'+(((S.to||[0,0])[t])>=2?' disabled':'')+'>+</button></div></div>';
@@ -319,12 +371,12 @@ function render(){
       h+='<button class="g" style="margin-bottom:10px" onclick="fault()">Battuta sbagliata ('+(S.run===0&&S.att===1?"si ripete":"punto agli avversari")+')</button>';
     }
     for(var k=0;k<2;k++)h+='<div class="card"><div class="nm">'+esc(S.n[k])+'</div>'+court(k)+'</div>';
-    h+='<button class="g" style="margin-bottom:10px" onclick="go(\'stats\')">Statistiche giocatrici</button><button class="g" style="margin-bottom:10px" onclick="go(\'live\')">Live: link per i genitori</button>';h+='<div class="row"><button class="g" onclick="undo()" '+(H.length?"":"disabled")+'>↶ Annulla</button><button class="g" onclick="reset()">Fine partita</button></div>';
+    h+='<button class="g" style="margin-bottom:10px" onclick="go(\'stats\')">Statistiche giocatrici</button><button class="g" style="margin-bottom:10px" onclick="go(\'live\')">Link per altri e live</button>';h+='<div class="row"><button class="g" onclick="undo()" '+(H.length?"":"disabled")+'>↶ Annulla</button><button class="g" onclick="reset()">Fine partita</button></div>';
     if(S.res.length&&!S.over)h+='<div style="text-align:center">'+S.res.map(function(r,i){return '<span class="pill">Set '+(i+1)+': '+r[0]+'–'+r[1]+'</span>'}).join("")+'</div>';
   }
-  el.innerHTML=topHtml()+h;if(S)wake();
+  el.innerHTML=topHtml()+h+(V==="setup"?'<div style="margin-top:14px;text-align:center"><button class="s g" onclick="setRole(null)">Ruolo: '+(RM?"responsabile punti":"allenatore")+' · cambia</button></div>':'');if(S)wake();
 }
-load();spectInit();render();
+load();roleInit();spectInit();render();
 </script>
 </body>
 </html>
