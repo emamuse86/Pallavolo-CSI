@@ -175,12 +175,12 @@ function regoleSave(){
 function regoleDef(){CFG=JSON.parse(JSON.stringify(CFG0));save();render()}
 function b64e(str){var b=new TextEncoder().encode(str),s="",i;for(i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s)}
 function b64d(t){var s=atob(t),b=new Uint8Array(s.length),i;for(i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return new TextDecoder().decode(b)}
-function exportCode(){return "VOG1:"+b64e(JSON.stringify({v:1,T:T,HI:HI,CFG:CFG}))}
+function exportCode(){return "VOG1:"+b64e(JSON.stringify({v:1,T:T,HI:HI,CFG:CFG,LV:{db:LV.db,code:LV.code}}))}
 function clip(t){try{navigator.clipboard.writeText(t).then(function(){note("Copiato.")},function(){note("Non riesco a copiare: tieni premuto sul testo e scegli Copia.")})}catch(e){note("Non riesco a copiare: tieni premuto sul testo e scegli Copia.")}}
 function shareTxt(t){if(navigator.share){navigator.share({text:t}).catch(function(){})}else clip(t)}
 function datiHtml(){
   var c=exportCode();
-  return '<h1>Dati e backup</h1><div class="card"><b>Esporta</b><div class="st" style="text-align:left">Contiene squadre, storico partite e regole. Invialo a te stesso o al responsabile punti: il codice si importa su un altro telefono.</div><textarea id="exp" readonly style="min-height:70px">'+esc(c)+'</textarea><div class="row" style="margin:8px 0 0"><button onclick="shareTxt(document.getElementById(\'exp\').value)">Condividi</button><button class="g" onclick="clip(document.getElementById(\'exp\').value)">Copia</button></div></div>'
+  return '<h1>Dati e backup</h1><div class="card"><b>Esporta</b><div class="st" style="text-align:left">Contiene squadre, storico partite, regole e il collegamento al live (stesso link per i genitori). Invialo solo a te stesso o al responsabile punti: il codice si importa su un altro telefono.</div><textarea id="exp" readonly style="min-height:70px">'+esc(c)+'</textarea><div class="row" style="margin:8px 0 0"><button onclick="shareTxt(document.getElementById(\'exp\').value)">Condividi</button><button class="g" onclick="clip(document.getElementById(\'exp\').value)">Copia</button></div></div>'
   +'<div class="card"><b>Importa</b><div class="st" style="text-align:left">Incolla qui il codice ricevuto. Squadre e partite già presenti non vengono duplicate.</div><textarea id="imp" placeholder="VOG1:..."></textarea><div style="margin-top:8px"><button class="ok" onclick="importCode()">Importa</button></div></div><button class="g" onclick="go(\'setup\')">Indietro</button>';
 }
 function cs(v,n){return String(v==null?"":v).slice(0,n)}
@@ -212,7 +212,9 @@ function importCode(){
   (Array.isArray(o.HI)?o.HI:[]).slice(0,100).forEach(function(x){var y=cleanRec(x);if(y&&!hid[y.id]){HI.push(y);hid[y.id]=1;nh++}});
   HI.sort(function(a,b){return b.id-a.id});if(HI.length>100)HI.length=100;
   var c=cfgOk(o.CFG);if(c)CFG=c;
-  save();V="setup";note("Importate "+nt+" squadre e "+nh+" partite"+(c?", regole incluse":"")+".");
+  var lv=o.LV,nl=false;
+  if(lv&&!LV.db&&typeof lv.db==="string"&&DBRE.test(lv.db)&&typeof lv.code==="string"&&/^[a-z0-9]{6,40}$/i.test(lv.code)){LV.db=lv.db;LV.code=lv.code;nl=true}
+  save();V="setup";note("Importate "+nt+" squadre e "+nh+" partite"+(c?", regole incluse":"")+(nl?", collegamento al live ripristinato":"")+".");
 }
 function seasonData(){
   var m=Object.create(null),l=[];
@@ -374,6 +376,13 @@ function liveSave(){
   LV.db=v;if(!LV.code)LV.code=Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);
   save();render();
 }
+function liveFromLink(){
+  var v=document.getElementById("llk").value.trim(),u;
+  try{u=new URL(v)}catch(e){note("Link non valido.");return}
+  var c=u.searchParams.get("live"),d=u.searchParams.get("db");
+  if(!c||!d||!DBRE.test(d)||!/^[a-z0-9]{6,40}$/i.test(c)){note("Questo non sembra il link per seguire la partita.");return}
+  LV.db=d;LV.code=c;save();render();
+}
 function liveReset(){LV.db="";save();render()}
 function liveTest(){
   (txOn()?livePush():fetch(LV.db+"/live/"+LV.code+".json")).then(function(r){note(r.ok?"Connessione riuscita: il live funziona.":"Il database ha risposto con errore "+r.status+". Controlla le regole.")}).catch(function(){note("Connessione non riuscita. Il live funziona solo dalla versione su GitHub, non dal link di Claude.")});
@@ -383,7 +392,7 @@ function liveHtml(){
   var al=appLinks();
   h+='<div class="card"><b>Link dell’app</b><div class="st" style="text-align:left">Chi lo apre sceglie il proprio ruolo.</div><textarea readonly style="min-height:60px">'+esc(al[0])+'</textarea></div>';
   if(!LV.db){
-    h+='<div class="card"><div class="st" style="text-align:left">Incolla qui l’indirizzo del tuo database Firebase (lo trovi nella pagina Realtime Database, in alto).</div><input id="ldb" placeholder="https://nome-default-rtdb.europe-west1.firebasedatabase.app"><div style="margin-top:10px"><button class="ok" onclick="liveSave()">Salva</button></div></div>';
+    h+='<div class="card"><div class="st" style="text-align:left">Incolla qui l’indirizzo del tuo database Firebase (lo trovi nella pagina Realtime Database, in alto).</div><input id="ldb" placeholder="https://nome-default-rtdb.europe-west1.firebasedatabase.app"><div style="margin-top:10px"><button class="ok" onclick="liveSave()">Salva</button></div></div><div class="card"><b>Hai già mandato il link ai genitori?</b><div class="st" style="text-align:left">Incollalo qui: ripristina lo stesso collegamento senza doverlo rimandare a nessuno.</div><input id="llk" placeholder="https://…?live=…&db=…"><div style="margin-top:10px"><button class="g" onclick="liveFromLink()">Ripristina</button></div></div>';
   }else{
     var l=liveLink();
     h+='<div class="card"><b>Link per seguire la partita</b><div class="st" style="text-align:left">Resta sempre lo stesso: mandalo una volta ai genitori e si aggiorna da solo a ogni partita. Chi lo apre può solo guardare.</div><a href="https://wa.me/?text='+encodeURIComponent("Volley One Ghisalba, segui la partita in diretta: "+l)+'" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;color:#fff;background:var(--ok);border-radius:12px;padding:14px;font-weight:600">Invia su WhatsApp</a><textarea readonly style="min-height:90px;margin-top:8px">'+esc(l)+'</textarea></div>';
