@@ -1,6 +1,6 @@
 /* Volley One Ghisalba - service worker: uso senza rete.
    Cambia il numero di versione qui sotto quando aggiorni i file, per forzare il rinnovo della copia salvata. */
-var CACHE = "vog-v4";
+var CACHE = "vog-v5";
 var ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-180.png"];
 
 self.addEventListener("install", function (e) {
